@@ -1,0 +1,108 @@
+{
+  "entities": {
+    "ScoreboardEntry": {
+      "title": "ScoreboardEntry",
+      "description": "A victorious completed stage run recorded on the shared Folded Road Ninja global scoreboard.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the authenticated player, or 'guest' when saved via Callsign while signed out.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "playerName": {
+          "type": "string",
+          "description": "Display callsign chosen by the shinobi.",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "stageId": {
+          "type": "integer",
+          "description": "Numeric stage identifier (1 to 4)."
+        },
+        "stageName": {
+          "type": "string",
+          "description": "Canonical stage title.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "victory": {
+          "type": "boolean",
+          "description": "Must be true for global scoreboard entries when all waves were cleared and the Torii stood; defeated (Fallen) runs stay local-only."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Total final run score including completion bonuses."
+        },
+        "ghostPoints": {
+          "type": "integer",
+          "description": "Points earned via Ghost style (Ukemy unfolds, pins, Ghost bonuses)."
+        },
+        "shadowPoints": {
+          "type": "integer",
+          "description": "Points earned via Shadow style (tackle, flank/smoke cuts)."
+        },
+        "bladePoints": {
+          "type": "integer",
+          "description": "Points earned via Blade style (direct katana combat)."
+        },
+        "rank": {
+          "type": "string",
+          "description": "Mastery rank achieved during the run.",
+          "enum": ["Unseen Fold", "Ghost", "Shadow", "Blade"],
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "maxCombo": {
+          "type": "integer",
+          "description": "Highest hit/unfold combo reached in the run."
+        },
+        "elapsedSeconds": {
+          "type": "number",
+          "description": "Elapsed combat duration in seconds."
+        },
+        "unbrokenShrine": {
+          "type": "boolean",
+          "description": "True if the Torii took zero damage."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the run was posted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the run callsign was last updated."
+        }
+      },
+      "required": [
+        "authorId",
+        "playerName",
+        "stageId",
+        "stageName",
+        "victory",
+        "score",
+        "ghostPoints",
+        "shadowPoints",
+        "bladePoints",
+        "rank",
+        "maxCombo",
+        "elapsedSeconds",
+        "unbrokenShrine",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/scoreboard/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/ScoreboardEntry"
+      },
+      "description": "Global shrine defense scoreboard entries ordered by score descending."
+    }
+  }
+}

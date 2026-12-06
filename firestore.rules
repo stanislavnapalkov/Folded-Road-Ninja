@@ -1,0 +1,136 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'st.napalkoff@gmail.com';
+    }
+
+    function isValidStageName(name, stageId) {
+      return name is string && name.size() >= 1 && name.size() <= 40 && (
+        (stageId == 1 && name == 'Bamboo Mile') ||
+        (stageId == 2 && name == 'Lantern Ferry') ||
+        (stageId == 3 && name == 'Rain Bridge') ||
+        (stageId == 4 && name == 'Shrine of Seams')
+      );
+    }
+
+    function isValidScoreboardEntry(data) {
+      return data.keys().hasAll([
+          'authorId',
+          'playerName',
+          'stageId',
+          'stageName',
+          'victory',
+          'score',
+          'ghostPoints',
+          'shadowPoints',
+          'bladePoints',
+          'rank',
+          'maxCombo',
+          'elapsedSeconds',
+          'unbrokenShrine',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'authorId',
+          'playerName',
+          'stageId',
+          'stageName',
+          'victory',
+          'score',
+          'ghostPoints',
+          'shadowPoints',
+          'bladePoints',
+          'rank',
+          'maxCombo',
+          'elapsedSeconds',
+          'unbrokenShrine',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.authorId) &&
+        data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 24 &&
+        data.stageId is int && data.stageId >= 1 && data.stageId <= 4 &&
+        isValidStageName(data.stageName, data.stageId) &&
+        data.victory is bool &&
+        data.score is int && data.score >= 0 && data.score <= 10000000 &&
+        data.ghostPoints is int && data.ghostPoints >= 0 && data.ghostPoints <= 10000000 &&
+        data.shadowPoints is int && data.shadowPoints >= 0 && data.shadowPoints <= 10000000 &&
+        data.bladePoints is int && data.bladePoints >= 0 && data.bladePoints <= 10000000 &&
+        data.rank is string && data.rank.size() >= 1 && data.rank.size() <= 20 &&
+        data.rank in ['Unseen Fold', 'Ghost', 'Shadow', 'Blade'] &&
+        data.maxCombo is int && data.maxCombo >= 0 && data.maxCombo <= 9999 &&
+        data.elapsedSeconds is number && data.elapsedSeconds >= 0 && data.elapsedSeconds <= 86400 &&
+        data.unbrokenShrine is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Boot-time connection probe doc (no list access, no writes)
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // Global Scoreboard Collection (Zero PII)
+    match /scoreboard/{entryId} {
+      allow get: if isValidId(entryId) && existing().score >= 0 && existing().stageId >= 1 && existing().stageId <= 4;
+      allow list: if existing().score >= 0;
+
+      allow create: if isValidId(entryId) &&
+        isValidScoreboardEntry(incoming()) &&
+        incoming().victory == true &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          (isVerifiedUser() && incoming().authorId == request.auth.uid) ||
+          (
+            request.auth == null &&
+            entryId.matches('^v2_guest_[0-9]+_[a-zA-Z0-9]+$') &&
+            incoming().authorId == 'guest'
+          )
+        );
+
+      allow update: if isVerifiedUser() &&
+        isValidId(entryId) &&
+        isValidScoreboardEntry(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        existing().authorId == request.auth.uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['playerName', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(entryId) && (
+          existing().authorId == request.auth.uid ||
+          isAdmin()
+        );
+    }
+  }
+}

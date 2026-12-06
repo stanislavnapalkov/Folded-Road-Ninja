@@ -1,0 +1,8 @@
+{
+  "name": "Folded Road Ninja",
+  "description": "A 3D Three.js ninja shrine defense game in an inked washi-paper feudal Japan world. Defend the sacred torii against origami creatures across four escalating stages.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
